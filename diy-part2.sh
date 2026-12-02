@@ -42,17 +42,52 @@ else
   echo "✅ 树中已有 libffi：$(find package feeds -path '*/libffi/Makefile' -print)"
 fi
 
+
+# ============================================================
 # USB OTG 角色切换插件
+# ============================================================
+
 if ! grep -qE '^src-git usbrole ' feeds.conf.default; then
     echo 'src-git usbrole https://github.com/wvivi5/luci-app-usbrole' >> feeds.conf.default
 fi
 
-# 更新并安装 USB OTG 角色切换插件
 ./scripts/feeds update usbrole
-./scripts/feeds install -p usbrole luci-app-usbrole
 
-# 启用插件（由后续 make defconfig 处理）
+if ! ./scripts/feeds install -p usbrole luci-app-usbrole; then
+    echo "::error::luci-app-usbrole Feed 安装失败"
+    exit 1
+fi
+
+# 启用 USB Role，后续由完整固件编译处理
 echo 'CONFIG_PACKAGE_luci-app-usbrole=y' >> .config
+
+
+# ============================================================
+# Diskman 磁盘管理插件
+# ============================================================
+
+# 明确使用 luci Feed 中的 Diskman
+if [ -d feeds/luci/applications/luci-app-diskman ]; then
+    echo "使用 feeds/luci 中的 luci-app-diskman"
+else
+    echo "::error::没有找到 luci-app-diskman"
+    exit 1
+fi
+
+# 启用 Diskman 及其依赖
+cat >> .config <<'EOF'
+CONFIG_PACKAGE_luci-app-diskman=y
+CONFIG_PACKAGE_smartmontools=y
+CONFIG_PACKAGE_luci-compat=y
+CONFIG_PACKAGE_parted=y
+CONFIG_PACKAGE_blkid=y
+CONFIG_PACKAGE_e2fsprogs=y
+
+# Diskman 可选功能
+CONFIG_PACKAGE_luci-app-diskman_INCLUDE_btrfs_progs=y
+CONFIG_PACKAGE_luci-app-diskman_INCLUDE_lsblk=y
+EOF
+
 
 # 启用 IPv4 策略路由（直接写入内核 platform config，绕过 make defconfig 的依赖检查）
 # CONFIG_KERNEL_IP_ADVANCED_ROUTER 在 OpenWrt Config.in 中无对应 wrapper，必须用此方式
