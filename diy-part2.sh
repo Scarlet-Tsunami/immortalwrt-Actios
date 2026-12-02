@@ -43,12 +43,16 @@ else
 fi
 
 # USB OTG 角色切换插件
-echo 'src-git usbrole https://github.com/wvivi5/luci-app-usbrole' >> feeds.conf.default
+if ! grep -qE '^src-git usbrole ' feeds.conf.default; then
+    echo 'src-git usbrole https://github.com/wvivi5/luci-app-usbrole' >> feeds.conf.default
+fi
+
 # 更新并安装 USB OTG 角色切换插件
 ./scripts/feeds update usbrole
-./scripts/feeds install luci-app-usbrole
-make menuconfig   # LuCI → 3. Applications → luci-app-usbrole
-make package/luci-app-usbrole/compile V=s
+./scripts/feeds install -p usbrole luci-app-usbrole
+
+# 启用插件（由后续 make defconfig 处理）
+echo 'CONFIG_PACKAGE_luci-app-usbrole=y' >> .config
 
 # 启用 IPv4 策略路由（直接写入内核 platform config，绕过 make defconfig 的依赖检查）
 # CONFIG_KERNEL_IP_ADVANCED_ROUTER 在 OpenWrt Config.in 中无对应 wrapper，必须用此方式
