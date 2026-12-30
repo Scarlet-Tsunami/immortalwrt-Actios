@@ -89,12 +89,16 @@ CONFIG_PACKAGE_luci-app-diskman_INCLUDE_lsblk=y
 EOF
 
 
-# 启用 IPv4 策略路由（直接写入内核 platform config，绕过 make defconfig 的依赖检查）
-# CONFIG_KERNEL_IP_ADVANCED_ROUTER 在 OpenWrt Config.in 中无对应 wrapper，必须用此方式
-#for cfg in target/linux/msm89xx/config-*; do
-#  grep -q 'CONFIG_IP_ADVANCED_ROUTER' "$cfg" || echo 'CONFIG_IP_ADVANCED_ROUTER=y' >> "$cfg"
-#  grep -q 'CONFIG_IP_MULTIPLE_TABLES' "$cfg" || echo 'CONFIG_IP_MULTIPLE_TABLES=y' >> "$cfg"
-#done
+# 启用 IPv4 策略路由（高级路由+多路由表，直接写入内核 platform config，
+# 绕过 make defconfig 的依赖检查；CONFIG_KERNEL_IP_ADVANCED_ROUTER 在
+# OpenWrt Config.in 中无对应 wrapper，必须用此方式）
+# 注意：platform config 里可能已有 "# CONFIG_... is not set"，必须先删旧行
+# 再追加，否则 grep 匹配到旧行会跳过，等于没改。
+for cfg in target/linux/msm89xx/config-*; do
+  sed -i '/CONFIG_IP_ADVANCED_ROUTER/d; /CONFIG_IP_MULTIPLE_TABLES/d' "$cfg"
+  echo 'CONFIG_IP_ADVANCED_ROUTER=y' >> "$cfg"
+  echo 'CONFIG_IP_MULTIPLE_TABLES=y' >> "$cfg"
+done
 
 
 # 临时添加的插件
